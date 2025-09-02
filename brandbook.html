@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unify - Brand Book Interativo v2.0</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined" rel="stylesheet">
+    <!-- Chosen Palette: Neon e Elétrico -->
+    <!-- Application Structure Plan: A refined dashboard-style guide with a fixed sidebar for quick, non-linear access to brand assets. The core improvement is the introduction of a light/dark mode toggle, making the identity more versatile. The structure has been expanded with new sections for 'Público-Alvo' and 'Arquitetura da Marca' to add strategic depth. The layout uses more whitespace, layered cards, and subtle animations for a modern, sophisticated agency feel, enhancing usability and aesthetic appeal. -->
+    <!-- Visualization & Content Choices: Content from the brief has been integrated into new, dedicated sections. A donut chart (Chart.js) visualizes color proportions. Interactive cards display target audiences and brand architecture, using Material Icons for better visual communication. Mockups are redesigned to be cleaner. The focus is on a layered, interactive presentation of a more comprehensive brand strategy. NO SVG/Mermaid is used. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        'light-bg': '#F8F9FA',
+                        'light-surface': '#FFFFFF',
+                        'light-text': '#212529',
+                        'light-subtle': '#6C757D',
+                        'dark-bg': '#212121',
+                        'dark-surface': '#333333', // Grafite Escuro
+                        'dark-text': '#E0E0E0',
+                        'dark-subtle': '#9E9E9E',
+                        'brand-purple': '#6A0DAD', // Roxo Elétrico
+                        'brand-magenta': '#FF00FF', // Magenta Vibrante
+                        'brand-laser': '#00FFFF', // Azul Laser
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            transition: background-color 0.3s, color 0.3s;
+        }
+        .font-poppins { font-family: 'Poppins', sans-serif; }
+        .nav-link {
+            transition: all 0.2s ease-in-out;
+            border-left: 3px solid transparent;
+        }
+        .nav-link.active {
+            color: #6A0DAD;
+            border-left-color: #6A0DAD;
+        }
+        .dark .nav-link.active {
+            color: #00FFFF;
+            border-left-color: #00FFFF;
+        }
+        .content-section { display: none; }
+        .content-section.active { display: block; }
+        .material-icons-outlined {
+            vertical-align: middle;
+        }
+        .theme-switch {
+            display: inline-flex;
+            align-items: center;
+            cursor: pointer;
+        }
+        .theme-switch-toggle {
+            width: 40px;
+            height: 20px;
+            background-color: #ccc;
+            border-radius: 9999px;
+            position: relative;
+            transition: background-color 0.2s ease-in-out;
+        }
+        .theme-switch-toggle::before {
+            content: '';
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background-color: white;
+            top: 2px;
+            left: 2px;
+            transition: transform 0.2s ease-in-out;
+        }
+        input:checked + .theme-switch-toggle {
+            background-color: #6A0DAD;
+        }
+        input:checked + .theme-switch-toggle::before {
+            transform: translateX(20px);
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 300px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 300px;
+        }
+        .sub-brand-icon {
+            width: 56px;
+            height: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #6A0DAD, #FF00FF);
+            color: white;
+            flex-shrink: 0;
+        }
+        .gemini-result {
+            white-space: pre-wrap;
+            line-height: 1.7;
+            font-family: 'Inter', sans-serif;
+        }
+        .loader {
+            width: 24px;
+            height: 24px;
+            border: 3px solid #ddd;
+            border-bottom-color: #6A0DAD;
+            border-radius: 50%;
+            display: inline-block;
+            box-sizing: border-box;
+            animation: rotation 1s linear infinite;
+        }
+        @keyframes rotation {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .toggle-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s ease-in-out;
+        }
+        .icon-card {
+            position: relative;
+        }
+        .icon-card .download-icon-btn {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            opacity: 0;
+            transition: opacity 0.2s ease-in-out;
+            background-color: rgba(255, 255, 255, 0.7);
+            border-radius: 99px;
+            padding: 2px;
+        }
+        .dark .icon-card .download-icon-btn {
+             background-color: rgba(0, 0, 0, 0.5);
+        }
+        .icon-card:hover .download-icon-btn {
+            opacity: 1;
+        }
+        .target-card-back {
+            transform: rotateY(180deg);
+        }
+        .target-card-inner {
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+        .target-card:hover .target-card-inner {
+            transform: rotateY(180deg);
+        }
+        .target-card-front, .target-card-back {
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+        }
+        .slider-track {
+            background: linear-gradient(to right, #ccc, #aaa);
+        }
+        .dark .slider-track {
+             background: linear-gradient(to right, #555, #777);
+        }
+        .slider-thumb {
+             background: linear-gradient(135deg, #6A0DAD, #FF00FF);
+        }
+        .personality-marker {
+            width: 1rem;
+            height: 1rem;
+            transform: translateX(-50%);
+        }
+        .personality-marker::before {
+            content: '▲';
+            color: #6A0DAD;
+        }
+        .dark .personality-marker::before {
+            color: #00FFFF;
+        }
+        .tone-bar-item {
+            border: 2px solid transparent;
+        }
+    </style>
+</head>
+<body class="bg-light-bg text-light-text dark:bg-dark-bg dark:text-dark-text">
+    <aside class="w-64 bg-light-surface dark:bg-dark-surface p-6 fixed h-full overflow-y-auto hidden md:block shadow-lg z-20">
+        <div class="flex items-center pb-6 border-b border-gray-200 dark:border-gray-700">
+            <img src="https://jodinesjr.github.io/Unify/images/unify_logo.png" alt="Logo Unify" class="h-8 block dark:hidden">
+            <img src="https://jodinesjr.github.io/Unify/images/unify_logo_dark.png" alt="Logo Unify" class="h-8 hidden dark:block">
+        </div>
+        <nav class="mt-6 space-y-1">
+            <a href="#introducao" class="nav-link active block py-2 px-4 rounded font-semibold text-light-subtle dark:text-dark-subtle hover:bg-gray-100 dark:hover:bg-gray-800">Introdução</a>
+            <a href="#logo" class="nav-link block py-2 px-4 rounded font-semibold text-light-subtle dark:text-dark-subtle hover:bg-gray-100 dark:hover:bg-gray-800">Logo</a>
+            <a href="#cores" class="nav-link block py-2 px-4 rounded font-semibold text-light-subtle dark:text-dark-subtle hover:bg-gray-100 dark:hover:bg-gray-800">Cores</a>
+            <a href="#tipografia" class="nav-link block py-2 px-4 rounded font-semibold text-light-subtle dark:text-dark-subtle hover:bg-gray-100 dark:hover:bg-gray-800">Tipografia</a>
+            <a href="#elementos" class="nav-link block py-2 px-4 rounded font-semibold text-light-subtle dark:text-dark-subtle hover:bg-gray-100 dark:hover:bg-gray-800">Elementos Gráficos</a>
+            <a href="#publico" class="nav-link block py-2 px-4 rounded font-semibold text-light-subtle dark:text-dark-subtle hover:bg-gray-100 dark:hover:bg-gray-800">Público-Alvo</a>
+            <a href="#posicionamento" class="nav-link block py-2 px-4 rounded font-semibold text-light-subtle dark:text-dark-subtle hover:bg-gray-100 dark:hover:bg-gray-800">Posicionamento</a>
+            <a href="#arquitetura" class="nav-link block py-2 px-4 rounded font-semibold text-light-subtle dark:text-dark-subtle hover:bg-gray-100 dark:hover:bg-gray-800">Arquitetura da Marca</a>
+            <a href="#voz" class="nav-link block py-2 px-4 rounded font-semibold text-light-subtle dark:text-dark-subtle hover:bg-gray-100 dark:hover:bg-gray-800">Tom de Voz</a>
+            <a href="#aplicacoes" class="nav-link block py-2 px-4 rounded font-semibold text-light-subtle dark:text-dark-subtle hover:bg-gray-100 dark:hover:bg-gray-800">Aplicações</a>
+        </nav>
+        <div class="absolute bottom-4 left-6 right-6">
+            <label for="theme-toggle" class="theme-switch text-sm text-light-subtle dark:text-dark-subtle">
+                <span class="material-icons-outlined mr-2">brightness_5</span>
+                <span>Light / Dark</span>
+                <input type="checkbox" id="theme-toggle" class="sr-only">
+                <div class="theme-switch-toggle ml-auto"></div>
+            </label>
+        </div>
+    </aside>
+
+    <main class="flex-1 md:ml-64 p-6 md:p-8">
+        <div id="introducao" class="content-section active">
+            <h2 class="font-poppins text-3xl md:text-4xl font-bold mb-4">Essência da Marca</h2>
+            <p class="text-base text-light-subtle dark:text-dark-subtle mb-6 max-w-3xl">Este guia é a fonte de verdade da nossa identidade. Ele existe para garantir que a Unify se expresse de forma consistente, poderosa e inspiradora em cada ponto de contato.</p>
+            
+            <div class="space-y-8">
+                <div class="bg-light-surface dark:bg-dark-surface p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700">
+                    <h3 class="font-poppins text-xl font-bold mb-3 text-brand-purple dark:text-brand-laser">Propósito</h3>
+                    <p class="text-light-subtle dark:text-dark-subtle max-w-3xl">Transformar o Recrutamento e Seleção em um processo contínuo, integrado e inteligente, reunindo em um único ecossistema todas as ferramentas e serviços que equipes de RH precisam para atrair, avaliar e contratar os melhores talentos.</p>
+                     <div class="mt-6 pt-5 border-t border-gray-200 dark:border-gray-700">
+                        <p class="font-poppins text-base text-light-subtle dark:text-dark-subtle">Tagline</p>
+                        <p class="font-poppins text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-brand-purple to-brand-magenta mt-1">O futuro do Recrutamento e Seleção em um só lugar.</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-light-surface dark:bg-dark-surface p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700">
+                        <h3 class="font-poppins text-xl font-bold mb-3 text-brand-purple dark:text-brand-laser">O Problema que Resolvemos</h3>
+                        <p class="text-light-subtle dark:text-dark-subtle">Os processos de R&S hoje são fragmentados. Empresas usam múltiplos sistemas desconectados, gerando ineficiência, altos custos, perda de tempo e uma má experiência para candidatos e recrutadores.</p>
+                    </div>
+                    <div class="bg-light-surface dark:bg-dark-surface p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700">
+                        <h3 class="font-poppins text-xl font-bold mb-3 text-brand-purple dark:text-brand-laser">Nossa Solução</h3>
+                        <p class="text-light-subtle dark:text-dark-subtle">Uma plataforma modular e integrada que entrega ATS, Job Boarding, ferramentas de IA, consultoria premium e serviços de outplacement em um único ecossistema fluido.</p>
+                    </div>
+                </div>
+                 <div class="bg-light-surface dark:bg-dark-surface p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700">
+                    <h3 class="font-poppins text-xl font-bold mb-3 text-brand-purple dark:text-brand-laser">Proposta de Valor</h3>
+                    <p class="text-lg text-light-subtle dark:text-dark-subtle font-semibold">“Somos o ecossistema completo que conecta tecnologia, inteligência e pessoas para transformar o Recrutamento e Seleção em uma jornada integrada e contínua.”</p>
+                </div>
+            </div>
+        </div>
+        
+        <div id="logo" class="content-section">
+            <h2 class="font-poppins text-3xl md:text-4xl font-bold mb-4">Logo</h2>
+            <p class="text-base text-light-subtle dark:text-dark-subtle mb-6 max-w-3xl">O logo é nosso principal identificador. Sua aplicação correta é fundamental para a consistência da marca.</p>
+
+            <div class="space-y-8">
+                <div class="bg-light-surface dark:bg-dark-surface p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700">
+                     <div class="toggle-container">
+                        <button class="toggle-button w-full flex justify-between items-center">
+                            <h3 class="font-poppins text-xl font-bold text-brand-purple dark:text-brand-laser">Conceito do Logo</h3>
+                            <span class="material-icons-outlined transition-transform">expand_more</span>
+                        </button>
+                        <div class="toggle-content mt-4">
+                            <div class="text-sm text-light-subtle dark:text-dark-subtle space-y-3 border-t border-gray-200 dark:border-gray-700 pt-4">
+                                <span>O logo da Unify foi desenvolvido para refletir a essência da marca: integrar soluções antes fragmentadas em uma única jornada contínua de Recrutamento & Seleção.</span>
+                                <span>O ‘U’, em gradiente roxo-rosa, transmite a ideia de atração e centralização, posicionando a Unify como o ponto de partida de todo o processo. Essa escolha de cores une tecnologia e humanização, equilibrando o tom inovador e próximo da marca.</span>
+                                <span>Já as letras geométricas (N, I, F, Y), com cortes e espaços precisos, representam modularidade, organização e fluidez — traduzindo o ecossistema Unify.</span>
+                                <span>Com estilo minimalista e futurista, o logo expressa o compromisso da Unify em transformar o recrutamento em algo mais claro, eficiente e escalável.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-light-surface dark:bg-dark-surface p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700">
+                    <h3 class="font-poppins text-xl font-bold mb-4 text-brand-purple dark:text-brand-laser">Aplicações Principais</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <p class="font-semibold text-sm mb-2">Versão Padrão (para fundos claros)</p>
+                            <div class="bg-gray-100 p-6 rounded-lg flex items-center justify-center min-h-[120px]">
+                                <img src="https://jodinesjr.github.io/Unify/images/unify_logo.png" alt="Logo Padrão da Unify" class="h-12">
+                            </div>
+                            <button class="download-btn w-full mt-3 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-sm font-semibold py-2 px-4 rounded-lg flex items-center justify-center" data-url="https://jodinesjr.github.io/Unify/images/unify_logo.png">
+                                <span class="material-icons-outlined text-base mr-2">download</span>Baixar PNG
+                            </button>
+                        </div>
+                        <div>
+                            <p class="font-semibold text-sm mb-2">Versão Negativa (para fundos escuros)</p>
+                            <div class="bg-dark-bg p-6 rounded-lg flex items-center justify-center min-h-[120px]">
+                                <img src="https://jodinesjr.github.io/Unify/images/unify_logo_dark.png" alt="Logo Negativo da Unify" class="h-12">
+                            </div>
+                            <button class="download-btn w-full mt-3 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-sm font-semibold py-2 px-4 rounded-lg flex items-center justify-center" data-url="https://jodinesjr.github.io/Unify/images/unify_logo_dark.png">
+                                <span class="material-icons-outlined text-base mr-2">download</span>Baixar PNG
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                 <div class="bg-light-surface dark:bg-dark-surface p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700">
+                    <h3 class="font-poppins text-xl font-bold mb-4 text-brand-purple dark:text-brand-laser">Símbolo (Versão Simplificada)</h3>
+                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <p class="font-semibold text-sm mb-2">Símbolo em fundo claro</p>
+                            <div class="bg-gray-100 p-6 rounded-lg flex items-center justify-center min-h-[120px]">
+                                <img src="https://jodinesjr.github.io/Unify/images/logo-u.png" alt="Símbolo da Unify" class="h-12">
+                            </div>
+                        </div>
+                        <div>
+                            <p class="font-semibold text-sm mb-2">Símbolo em fundo escuro</p>
+                            <div class="bg-dark-bg p-6 rounded-lg flex items-center justify-center min-h-[120px]">
+                                <img src="https://jodinesjr.github.io/Unify/images/logo-u.png" alt="Símbolo da Unify" class="h-12">
+                            </div>
+                        </div>
+                    </div>
+                     <button class="download-btn w-full max-w-xs mx-auto mt-4 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-sm font-semibold py-2 px-4 rounded-lg flex items-center justify-center" data-url="https://jodinesjr.github.io/Unify/images/logo-u.png">
+                        <span class="material-icons-outlined text-base mr-2">download</span>Baixar Símbolo PNG
+                    </button>
+                </div>
+
+                <div class="bg-light-surface dark:bg-dark-surface p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700">
+                     <h3 class="font-poppins text-xl font-bold mb-4 text-brand-purple dark:text-brand-laser">Como Não Usar o Logo Principal</h3>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                        <div class="p-3 bg-gray-100 dark:bg-dark-bg rounded-lg"><img src="https://jodinesjr.github.io/Unify/images/unify_logo.png" alt="Logo Distorcido" class="h-10 mx-auto" style="transform: scale(1.5, 0.5);"><p class="text-xs mt-2 text-red-500 font-semibold">Não distorça</p></div>
+                        <div class="p-3 bg-gray-100 dark:bg-dark-bg rounded-lg"><img src="https://jodinesjr.github.io/Unify/images/unify_logo.png" alt="Logo Rotacionado" class="h-10 mx-auto" style="transform: rotate(15deg);"><p class="text-xs mt-2 text-red-500 font-semibold">Não rotacione</p></div>
+                        <div class="p-3 bg-gray-100 dark:bg-dark-bg rounded-lg"><img src="https://jodinesjr.github.io/Unify/images/unify_logo_dark.png" alt="Cores Alteradas" class="h-10 mx-auto" style="filter: hue-rotate(120deg);"><p class="text-xs mt-2 text-red-500 font-semibold">Não altere as cores</p></div>
+                        <div class="p-3 rounded-lg bg-cover bg-center" style="background-image: url('https://images.unsplash.com/photo-1554629947-334ff61d85dc?ixlib=rb-4.0.3&q=80&w=200')"><img src="https://jodinesjr.github.io/Unify/images/unify_logo.png" alt="Fundo Complexo" class="h-10 mx-auto"><p class="text-xs mt-2 text-white bg-black/50 rounded font-semibold">Não use em fundos complexos</p></div>
+                    </div>
+                </div>
+                 <div class="bg-light-surface dark:bg-dark-surface p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700">
+                     <h3 class="font-poppins text-xl font-bold mb-4 text-brand-purple dark:text-brand-laser">Como Não Usar o Símbolo</h3>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                        <div class="p-3 bg-gray-100 dark:bg-dark-bg rounded-lg"><img src="https://jodinesjr.github.io/Unify/images/logo-u.png" alt="Símbolo com Gradiente Alterado" class="h-10 mx-auto" style="filter: hue-rotate(90deg);"><p class="text-xs mt-2 text-red-500 font-semibold">Não altere o gradiente</p></div>
+                        <div class="p-3 bg-gray-100 dark:bg-dark-bg rounded-lg flex flex-col items-center justify-center min-h-[76px]"><p class="font-poppins text-2xl font-bold"><img src="https://jodinesjr.github.io/Unify/images/logo-u.png" alt="Símbolo como letra" class="h-8 inline-block">nify</p><p class="text-xs mt-2 text-red-500 font-semibold">Não use como letra</p></div>
+                        <div class="p-3 bg-gray-100 dark:bg-dark-bg rounded-lg"><img src="https://jodinesjr.github.io/Unify/images/logo-u.png" alt="Símbolo com Contorno" class="h-10 mx-auto" style="filter: drop-shadow(0 0 1px black) drop-shadow(0 0 1px black);"><p class="text-xs mt-2 text-red-500 font-semibold">Não contorne</p></div>
+                        <div class="p-3 bg-gray-100 dark:bg-dark-bg rounded-lg relative"><img src="https://jodinesjr.github.io/Unify/images/logo-u.png" alt="Símbolo com Elementos Dentro" class="h-10 mx-auto"><span class="material-icons-outlined absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-brand-purple text-xl">star</span><p class="text-xs mt-2 text-red-500 font-semibold">Não insira elementos</p></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="cores" class="content-section">
+            <h2 class="font-poppins text-3xl md:text-4xl font-bold mb-4">Paleta de Cores</h2>
+            <p class="text-base text-light-subtle dark:text-dark-subtle mb-6 max-w-3xl">Nossa paleta "Neon e Elétrico" é vibrante, jovem e grita inovação. Ela equilibra energia e sofisticação para uma identidade de tecnologia de ponta.</p>
+            <div class="space-y-10">
+                 <div class="bg-light-surface dark:bg-dark-surface p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700">
+                     <div class="toggle-container">
+                        <button class="toggle-button w-full flex justify-between items-center">
+                            <h3 class="font-poppins text-xl font-bold text-brand-purple dark:text-brand-laser">Conceito das Cores</h3>
+                            <span class="material-icons-outlined transition-transform">expand_more</span>
+                        </button>
+                        <div class="toggle-content mt-4">
+                            <div class="text-sm text-light-subtle dark:text-dark-subtle space-y-3 border-t border-gray-200 dark:border-gray-700 pt-4">
+                                <p><strong>Roxo Elétrico (#6A0DAD):</strong> transmite inovação, sofisticação e inteligência, posicionando a Unify como uma marca tech e visionária.</p>
+                                <p><strong>Magenta Vibrante (#FF00FF):</strong> representa proximidade, energia e humanização, equilibrando o aspecto tecnológico com calor humano.</p>
+                                <p><strong>Azul Laser (#00FFFF):</strong> evoca modernidade, clareza e confiança, reforçando a proposta de processos contínuos e transparentes.</p>
+                                <p><strong>Gradients Elétricos:</strong> a transição entre as cores expressa fluidez e integração, traduzindo a ideia de um processo conectado e sem rupturas.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <h3 class="font-poppins text-xl font-bold mb-4 text-brand-purple dark:text-brand-laser">Paleta Primária</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                        <div class="color-swatch cursor-pointer p-4 bg-light-surface dark:bg-dark-surface rounded-lg shadow-md border border-gray-200 dark:border-gray-700" data-color="#6A0DAD"><div class="h-20 rounded" style="background-color: #6A0DAD;"></div><p class="font-bold mt-3">Roxo Elétrico</p><p class="text-sm text-light-subtle dark:text-dark-subtle">#6A0DAD</p></div>
+                        <div class="color-swatch cursor-pointer p-4 bg-light-surface dark:bg-dark-surface rounded-lg shadow-md border border-gray-200 dark:border-gray-700" data-color="#FF00FF"><div class="h-20 rounded" style="background-color: #FF00FF;"></div><p class="font-bold mt-3">Magenta Vibrante</p><p class="text-sm text-light-subtle dark:text-dark-subtle">#FF00FF</p></div>
+                        <div class="color-swatch cursor-pointer p-4 bg-light-surface dark:bg-dark-surface rounded-lg shadow-md border border-gray-200 dark:border-gray-700" data-color="#00FFFF"><div class="h-20 rounded" style="background-color: #00FFFF;"></div><p class="font-bold mt-3">Azul Laser</p><p class="text-sm text-light-subtle dark:text-dark-subtle">#00FFFF</p></div>
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="font-poppins text-xl font-bold mb-4 text-brand-purple dark:text-brand-laser">Paleta Neutra</h3>
+                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                        <div class="color-swatch cursor-pointer p-4 bg-light-surface dark:bg-dark-surface rounded-lg shadow-md border border-gray-200 dark:border-gray-700" data-color="#F8F9FA"><div class="h-20 rounded border" style="background-color: #F8F9FA;"></div><p class="font-bold mt-3">Branco Neve</p><p class="text-sm text-light-subtle dark:text-dark-subtle">#F8F9FA</p></div>
+                        <div class="color-swatch cursor-pointer p-4 bg-light-surface dark:bg-dark-surface rounded-lg shadow-md border border-gray-200 dark:border-gray-700" data-color="#333333"><div class="h-20 rounded" style="background-color: #333333;"></div><p class="font-bold mt-3">Grafite Escuro</p><p class="text-sm text-light-subtle dark:text-dark-subtle">#333333</p></div>
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="font-poppins text-xl font-bold mb-4 text-brand-purple dark:text-brand-laser">Gradients Elétricos</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                        <div class="p-4 bg-light-surface dark:bg-dark-surface rounded-lg shadow-md border border-gray-200 dark:border-gray-700">
+                            <div class="h-20 rounded" style="background: linear-gradient(90deg, #6A0DAD, #FF00FF);"></div>
+                            <p class="font-bold mt-3 text-sm">Roxo para Magenta</p>
+                            <code class="text-xs text-light-subtle dark:text-dark-subtle mt-1 p-2 bg-gray-100 dark:bg-gray-800 rounded-md block cursor-pointer" data-color="linear-gradient(90deg, #6A0DAD, #FF00FF)">linear-gradient(90deg, #6A0DAD, #FF00FF)</code>
+                        </div>
+                        <div class="p-4 bg-light-surface dark:bg-dark-surface rounded-lg shadow-md border border-gray-200 dark:border-gray-700">
+                            <div class="h-20 rounded" style="background: linear-gradient(90deg, #FF00FF, #00FFFF);"></div>
+                            <p class="font-bold mt-3 text-sm">Magenta para Laser</p>
+                            <code class="text-xs text-light-subtle dark:text-dark-subtle mt-1 p-2 bg-gray-100 dark:bg-gray-800 rounded-md block cursor-pointer" data-color="linear-gradient(90deg, #FF00FF, #00FFFF)">linear-gradient(90deg, #FF00FF, #00FFFF)</code>
+                        </div>
+                    </div>
+                </div>
+                
+                <div>
+                    <h3 class="font-poppins text-xl font-bold mb-4 text-brand-purple dark:text-brand-laser">Proporção de Uso</h3>
+                    <div class="bg-light-surface dark:bg-dark-surface p-6 rounded-xl shadow-lg flex flex-col md:flex-row items-center gap-6 border border-gray-200 dark:border-gray-700">
+                        <div class="w-full md:w-1/2 chart-container"><canvas id="colorRatioChart"></canvas></div>
+                        <div class="w-full md:w-1/2 text-light-subtle dark:text-dark-subtle space-y-3"><p class="font-semibold">A harmonia visual vem do equilíbrio:</p><ul class="list-none space-y-2"><li><strong class="text-xl text-light-text dark:text-dark-text">60%</strong> Neutros (Branco/Grafite)</li><li><strong class="text-xl" style="color: #6A0DAD;">30%</strong> Roxo Elétrico</li><li><strong class="text-xl" style="color: #FF00FF;">10%</strong> Magenta / <strong class="text-xl" style="color: #00FFFF;">Laser</strong></li></ul></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="tipografia" class="content-section">
+            <h2 class="font-poppins text-3xl md:text-4xl font-bold mb-4">Tipografia</h2>
+             <p class="text-base text-light-subtle dark:text-dark-subtle mb-6 max-w-3xl">A tipografia é a voz da nossa marca em forma escrita. A combinação de Poppins e Inter cria um equilíbrio entre modernidade tecnológica e clareza humana.</p>
+
+            <div class="space-y-8">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-light-surface dark:bg-dark-surface p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700">
+                        <h3 class="font-poppins text-2xl font-bold mb-2">Poppins</h3>
+                        <p class="text-sm font-semibold text-brand-purple dark:text-brand-laser mb-3">Fonte Primária (Títulos)</p>
+                        <p class="text-sm text-light-subtle dark:text-dark-subtle mb-4">Moderna, geométrica e amigável. Poppins reflete nosso lado tecnológico e inovador.</p>
+                        <a href="https://fonts.google.com/specimen/Poppins" target="_blank" class="text-sm font-semibold text-brand-purple dark:text-brand-laser hover:underline">Ver no Google Fonts <span class="material-icons-outlined text-sm">open_in_new</span></a>
+                    </div>
+                    <div class="bg-light-surface dark:bg-dark-surface p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700">
+                        <h3 class="font-poppins text-2xl font-bold mb-2">Inter</h3>
+                         <p class="text-sm font-semibold text-brand-purple dark:text-brand-laser mb-3">Fonte Secundária (Corpo)</p>
+                        <p class="text-sm text-light-subtle dark:text-dark-subtle mb-4">Altamente legível em telas de qualquer tamanho, Inter garante clareza e acessibilidade, refletindo nosso foco no humano.</p>
+                        <a href="https://fonts.google.com/specimen/Inter" target="_blank" class="text-sm font-semibold text-brand-purple dark:text-brand-laser hover:underline">Ver no Google Fonts <span class="material-icons-outlined text-sm">open_in_new</span></a>
+                    </div>
+                </div>
+
+                <div class="bg-light-surface dark:bg-dark-surface p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700">
+                    <h3 class="font-poppins text-xl font-bold mb-4 text-brand-purple dark:text-brand-laser">Hierarquia e Uso</h3>
+                    <div class="space-y-5">
+                        <div>
+                            <p class="text-xs text-light-subtle dark:text-dark-subtle mb-1">H1 - Poppins Bold - 32px</p>
+                            <h1 class="font-poppins font-bold text-3xl">O Título Principal da Página</h1>
+                        </div>
+                         <div class="border-t border-gray-200 dark:border-gray-700 pt-4">
+                            <p class="text-xs text-light-subtle dark:text-dark-subtle mb-1">H2 - Poppins Bold - 24px</p>
+                            <h2 class="font-poppins font-bold text-2xl">Um Subtítulo Importante</h2>
+                        </div>
+                         <div class="border-t border-gray-200 dark:border-gray-700 pt-4">
+                            <p class="text-xs text-light-subtle dark:text-dark-subtle mb-1">H3 - Poppins Semibold - 18px</p>
+                            <h3 class="font-poppins font-semibold text-lg">Título de Seção</h3>
+                        </div>
+                        <div class="border-t border-gray-200 dark:border-gray-700 pt-4">
+                            <p class="text-xs text-light-subtle dark:text-dark-subtle mb-1">Parágrafo - Inter Regular - 16px</p>
+                            <p class="text-base">Este é um parágrafo de corpo de texto, onde a legibilidade é a prioridade máxima. Ele deve ser claro e conciso para transmitir a informação de forma eficaz.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="elementos" class="content-section">
+            <h2 class="font-poppins text-3xl md:text-4xl font-bold mb-4">Elementos Gráficos</h2>
+            <p class="text-base text-light-subtle dark:text-dark-subtle mb-6 max-w-3xl">Nossa identidade visual é composta por ícones claros, ilustrações conceituais e fotografias autênticas para criar uma comunicação coesa e sofisticada.</p>
+            
+            <div class="space-y-8">
+                <!-- Seção de Iconografia -->
+                <div class="bg-light-surface dark:bg-dark-surface p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700">
+                     <h3 class="font-poppins text-xl font-bold mb-4 text-brand-purple dark:text-brand-laser">Iconografia</h3>
+                     <p class="text-light-subtle dark:text-dark-subtle mb-6 max-w-3xl">Utilizamos a biblioteca Material Icons (Outlined) para clareza e consistência. Os ícones devem ser usados para apoiar a informação, não para decorá-la.</p>
+                     
+                     <div class="space-y-6">
+                         <div>
+                            <h4 class="font-poppins font-semibold border-b border-gray-200 dark:border-gray-700 pb-2 mb-4 text-sm">Ações Principais</h4>
+                            <div class="grid grid-cols-4 sm:grid-cols-8 gap-4 text-center text-light-subtle dark:text-dark-subtle">
+                                <div class="icon-card flex flex-col items-center"><span class="material-icons-outlined text-2xl">search</span><p class="text-xs mt-1">search</p><button class="download-icon-btn"><span class="material-icons-outlined text-lg">download</span></button></div>
+                                <div class="icon-card flex flex-col items-center"><span class="material-icons-outlined text-2xl">add</span><p class="text-xs mt-1">add</p><button class="download-icon-btn"><span class="material-icons-outlined text-lg">download</span></button></div>
+                                <div class="icon-card flex flex-col items-center"><span class="material-icons-outlined text-2xl">edit</span><p class="text-xs mt-1">edit</p><button class="download-icon-btn"><span class="material-icons-outlined text-lg">download</span></button></div>
+                                <div class="icon-card flex flex-col items-center"><span class="material-icons-outlined text-2xl">delete</span><p class="text-xs mt-1">delete</p><button class="download-icon-btn"><span class="material-icons-outlined text-lg">download</span></button></div>
+                                <div class="icon-card flex flex-col items-center"><span class="material-icons-outlined text-2xl">upload_file</span><p class="text-xs mt-1">upload_file</p><button class="download-icon-btn"><span class="material-icons-outlined text-lg">download</span></button></div>
+                                <div class="icon-card flex flex-col items-center"><span class="material-icons-outlined text-2xl">download</span><p class="text-xs mt-1">download</p><button class="download-icon-btn"><span class="material-icons-outlined text-lg">download</span></button></div>
+                                <div class="icon-card flex flex-col items-center"><span class="material-icons-outlined text-2xl">share</span><p class="text-xs mt-1">share</p><button class="download-icon-btn"><span class="material-icons-outlined text-lg">download</span></button></div>
+                                <div class="icon-card flex flex-col items-center"><span class="material-icons-outlined text-2xl">content_copy</span><p class="text-xs mt-1">content_copy</p><button class="download-icon-btn"><span class="material-icons-outlined text-lg">download</span></button></div>
+                            </div>
+                         </div>
+                         <div>
+                            <h4 class="font-poppins font-semibold border-b border-gray-200 dark:border-gray-700 pb-2 mb-4 text-sm">Pessoas e Times</h4>
+                            <div class="grid grid-cols-4 sm:grid-cols-8 gap-4 text-center text-light-subtle dark:text-dark-subtle">
+                               <div class="icon-card flex flex-col items-center"><span class="material-icons-outlined text-2xl">groups</span><p class="text-xs mt-1">groups</p><button class="download-icon-btn"><span class="material-icons-outlined text-lg">download</span></button></div>
+                               <div class="icon-card flex flex-col items-center"><span class="material-icons-outlined text-2xl">person</span><p class="text-xs mt-1">person</p><button class="download-icon-btn"><span class="material-icons-outlined text-lg">download</span></button></div>
+                               <div class="icon-card flex flex-col items-center"><span class="material-icons-outlined text-2xl">workspaces</span><p class="text-xs mt-1">workspaces</p><button class="download-icon-btn"><span class="material-icons-outlined text-lg">download</span></button></div>
+                               <div class="icon-card flex flex-col items-center"><span class="material-icons-outlined text-2xl">handshake</span><p class="text-xs mt-1">handshake</p><button class="download-icon-btn"><span class="material-icons-outlined text-lg">download</span></button></div>
+                               <div class="icon-card flex flex-col items-center"><span class="material-icons-outlined text-2xl">verified</span><p class="text-xs mt-1">verified</p><button class="download-icon-btn"><span class="material-icons-outlined text-lg">download</span></button></div>
+                               <div class="icon-card flex flex-col items-center"><span class="material-icons-outlined text-2xl">badge</span><p class="text-xs mt-1">badge</p><button class="download-icon-btn"><span class="material-icons-outlined text-lg">download</span></button></div>
+                               <div class="icon-card flex flex-col items-center"><span class="material-icons-outlined text-2xl">diversity_3</span><p class="text-xs mt-1">diversity_3</p><button class="download-icon-btn"><span class="material-icons-outlined text-lg">download</span></button></div>
+                               <div class="icon-card flex flex-col items-center"><span class="material-icons-outlined text-2xl">supervised_user_circle</span><p class="text-xs mt-1">supervised_user_circle</p><button class="download-icon-btn"><span class="material-icons-outlined text-lg">download</span></button></div>
+                            </div>
+                         </div>
+                         <div>
+                            <h4 class="font-poppins font-semibold border-b border-gray-200 dark:border-gray-700 pb-2 mb-4 text-sm">Dados e Tecnologia</h4>
+                            <div class="grid grid-cols-4 sm:grid-cols-8 gap-4 text-center text-light-subtle dark:text-dark-subtle">
+                               <div class="icon-card flex flex-col items-center"><span class="material-icons-outlined text-2xl">analytics</span><p class="text-xs mt-1">analytics</p><button class="download-icon-btn"><span class="material-icons-outlined text-lg">download</span></button></div>
+                               <div class="icon-card flex flex-col items-center"><span class="material-icons-outlined text-2xl">auto_awesome</span><p class="text-xs mt-1">auto_awesome</p><button class="download-icon-btn"><span class="material-icons-outlined text-lg">download</span></button></div>
+                               <div class="icon-card flex flex-col items-center"><span class="material-icons-outlined text-2xl">hub</span><p class="text-xs mt-1">hub</p><button class="download-icon-btn"><span class="material-icons-outlined text-lg">download</span></button></div>
+                               <div class="icon-card flex flex-col items-center"><span class="material-icons-outlined text-2xl">insights</span><p class="text-xs mt-1">insights</p><button class="download-icon-btn"><span class="material-icons-outlined text-lg">download</span></button></div>
+                               <div class="icon-card flex flex-col items-center"><span class="material-icons-outlined text-2xl">query_stats</span><p class="text-xs mt-1">query_stats</p><button class="download-icon-btn"><span class="material-icons-outlined text-lg">download</span></button></div>
+                               <div class="icon-card flex flex-col items-center"><span class="material-icons-outlined text-2xl">memory</span><p class="text-xs mt-1">memory</p><button class="download-icon-btn"><span class="material-icons-outlined text-lg">download</span></button></div>
+                               <div class="icon-card flex flex-col items-center"><span class="material-icons-outlined text-2xl">bar_chart</span><p class="text-xs mt-1">bar_chart</p><button class="download-icon-btn"><span class="material-icons-outlined text-lg">download</span></button></div>
+                               <div class="icon-card flex flex-col items-center"><span class="material-icons-outlined text-2xl">api</span><p class="text-xs mt-1">api</p><button class="download-icon-btn"><span class="material-icons-outlined text-lg">download</span></button></div>
+                               <div class="icon-card flex flex-col items-center"><span class="material-icons-outlined text-2xl">cloud_queue</span><p class="text-xs mt-1">cloud_queue</p><button class="download-icon-btn"><span class="material-icons-outlined text-lg">download</span></button></div>
+                               <div class="icon-card flex flex-col items-center"><span class="material-icons-outlined text-2xl">database</span><p class="text-xs mt-1">database</p><button class="download-icon-btn"><span class="material-icons-outlined text-lg">download</span></button></div>
+                               <div class="icon-card flex flex-col items-center"><span class="material-icons-outlined text-2xl">developer_mode</span><p class="text-xs mt-1">developer_mode</p><button class="download-icon-btn"><span class="material-icons-outlined text-lg">download</span></button></div>
+                               <div class="icon-card flex flex-col items-center"><span class="material-icons-outlined text-2xl">lan</span><p class="text-xs mt-1">lan</p><button class="download-icon-btn"><span class="material-icons-outlined text-lg">download</span></button></div>
+                            </div>
+                         </div>
+                         <div>
+                            <h4 class="font-poppins font-semibold border-b border-gray-200 dark:border-gray-700 pb-2 mb-4 text-sm">Comunicação e UI</h4>
+                             <div class="grid grid-cols-4 sm:grid-cols-8 gap-4 text-center text-light-subtle dark:text-dark-subtle">
+                               <div class="icon-card flex flex-col items-center"><span class="material-icons-outlined text-2xl">mail</span><p class="text-xs mt-1">mail</p><button class="download-icon-btn"><span class="material-icons-outlined text-lg">download</span></button></div>
+                               <div class="icon-card flex flex-col items-center"><span class="material-icons-outlined text-2xl">chat</span><p class="text-xs mt-1">chat</p><button class="download-icon-btn"><span class="material-icons-outlined text-lg">download</span></button></div>
+                               <div class="icon-card flex flex-col items-center"><span class="material-icons-outlined text-2xl">notifications</span><p class="text-xs mt-1">notifications</p><button class="download-icon-btn"><span class="material-icons-outlined text-lg">download</span></button></div>
+                               <div class="icon-card flex flex-col items-center"><span class="material-icons-outlined text-2xl">settings</span><p class="text-xs mt-1">settings</p><button class="download-icon-btn"><span class="material-icons-outlined text-lg">download</span></button></div>
+                               <div class="icon-card flex flex-col items-center"><span class="material-icons-outlined text-2xl">help_outline</span><p class="text-xs mt-1">help</p><button class="download-icon-btn"><span class="material-icons-outlined text-lg">download</span></button></div>
+                               <div class="icon-card flex flex-col items-center"><span class="material-icons-outlined text-2xl">menu</span><p class="text-xs mt-1">menu</p><button class="download-icon-btn"><span class="material-icons-outlined text-lg">download</span></button></div>
+                               <div class="icon-card flex flex-col items-center"><span class="material-icons-outlined text-2xl">more_vert</span><p class="text-xs mt-1">more_vert</p><button class="download-icon-btn"><span class="material-icons-outlined text-lg">download</span></button></div>
+                               <div class="icon-card flex flex-col items-center"><span class="material-icons-outlined text-2xl">check_circle</span><p class="text-xs mt-1">check_circle</p><button class="download-icon-btn"><span class="material-icons-outlined text-lg">download</span></button></div>
+                               <div class="icon-card flex flex-col items-center"><span class="material-icons-outlined text-2xl">cancel</span><p class="text-xs mt-1">cancel</p><button class="download-icon-btn"><span class="material-icons-outlined text-lg">download</span></button></div>
+                               <div class="icon-card flex flex-col items-center"><span class="material-icons-outlined text-2xl">calendar_today</span><p class="text-xs mt-1">calendar_today</p><button class="download-icon-btn"><span class="material-icons-outlined text-lg">download</span></button></div>
+                               <div class="icon-card flex flex-col items-center"><span class="material-icons-outlined text-2xl">task_alt</span><p class="text-xs mt-1">task_alt</p><button class="download-icon-btn"><span class="material-icons-outlined text-lg">download</span></button></div>
+                               <div class="icon-card flex flex-col items-center"><span class="material-icons-outlined text-2xl">lightbulb</span><p class="text-xs mt-1">lightbulb</p><button class="download-icon-btn"><span class="material-icons-outlined text-lg">download</span></button></div>
+                            </div>
+                         </div>
+                     </div>
+                </div>
+
+                <!-- Seção de Ilustrações -->
+                <div class="bg-light-surface dark:bg-dark-surface p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700">
+                    <h3 class="font-poppins text-xl font-bold mb-4 text-brand-purple dark:text-brand-laser">Ilustrações</h3>
+                    <p class="text-light-subtle dark:text-dark-subtle mb-6 max-w-3xl">Nossas ilustrações são abstratas e conceituais, usando linhas finas e formas geométricas para representar conceitos complexos como 'fluxo', 'conexão' e 'inteligência'.</p>
+                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <img src="https://images.unsplash.com/photo-1535378620166-273708d44e4c?q=80&w=400&auto=format&fit=crop" alt="Ilustração representando propósito e conexão" class="rounded-lg aspect-square object-cover">
+                        <img src="https://images.unsplash.com/photo-1579546929518-9e396f3cc809?q=80&w=400&auto=format&fit=crop" alt="Ilustração representando estrutura e organização" class="rounded-lg aspect-square object-cover">
+                    </div>
+                </div>
+
+                <!-- Seção de Fotografia -->
+                <div class="bg-light-surface dark:bg-dark-surface p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700">
+                    <h3 class="font-poppins text-xl font-bold mb-4 text-brand-purple dark:text-brand-laser">Fotografia</h3>
+                    <p class="text-light-subtle dark:text-dark-subtle mb-6 max-w-3xl">O estilo fotográfico é autêntico e humano. Buscamos imagens que transmitam colaboração, diversidade e otimismo em ambientes de trabalho modernos.</p>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <img src="https://images.unsplash.com/photo-1519389950473-47ba0277781c?q=80&w=400&auto=format&fit=crop" alt="Equipe colaborando em ambiente moderno" class="rounded-lg aspect-video object-cover">
+                        <img src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?q=80&w=400&auto=format&fit=crop" alt="Grupo diverso e otimista trabalhando junto" class="rounded-lg aspect-video object-cover">
+                        <img src="https://images.unsplash.com/photo-1556761175-b413da4baf72?q=80&w=400&auto=format&fit=crop" alt="Profissionais interagindo em escritório contemporâneo" class="rounded-lg aspect-video object-cover">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="publico" class="content-section">
+            <h2 class="font-poppins text-3xl md:text-4xl font-bold mb-4">Público-Alvo</h2>
+            <p class="text-base text-light-subtle dark:text-dark-subtle mb-6 max-w-3xl">Nossa comunicação é direcionada a líderes de RH que buscam escalar suas operações com inteligência e eficiência.</p>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Card 1 -->
+                <div class="target-card bg-transparent aspect-[3/4] perspective-1000">
+                    <div class="target-card-inner relative w-full h-full">
+                        <div class="target-card-front absolute w-full h-full bg-light-surface dark:bg-dark-surface p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 flex flex-col items-center justify-center text-center">
+                            <span class="material-icons-outlined text-4xl text-brand-purple dark:text-brand-laser mb-3">corporate_fare</span>
+                            <h3 class="font-poppins font-bold text-lg">Empresas de Médio e Grande Porte</h3>
+                        </div>
+                        <div class="target-card-back absolute w-full h-full bg-light-surface dark:bg-dark-surface p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 flex flex-col">
+                            <h4 class="font-poppins font-bold text-brand-purple dark:text-brand-laser">Principais Dores</h4>
+                            <ul class="text-xs text-light-subtle dark:text-dark-subtle list-disc pl-4 mt-2 space-y-1"><li>Processos descentralizados</li><li>Falta de visibilidade de dados</li><li>Custos elevados com múltiplos fornecedores</li></ul>
+                             <h4 class="font-poppins font-bold text-brand-purple dark:text-brand-laser mt-4">Como Ajudamos</h4>
+                            <p class="text-xs text-light-subtle dark:text-dark-subtle mt-2">Centralizamos tudo em um ecossistema, oferecendo eficiência, inteligência de dados e escalabilidade.</p>
+                        </div>
+                    </div>
+                </div>
+                <!-- Card 2 -->
+                 <div class="target-card bg-transparent aspect-[3/4] perspective-1000">
+                    <div class="target-card-inner relative w-full h-full">
+                        <div class="target-card-front absolute w-full h-full bg-light-surface dark:bg-dark-surface p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 flex flex-col items-center justify-center text-center">
+                            <span class="material-icons-outlined text-4xl text-brand-purple dark:text-brand-laser mb-3">rocket_launch</span>
+                            <h3 class="font-poppins font-bold text-lg">Startups em Crescimento</h3>
+                        </div>
+                         <div class="target-card-back absolute w-full h-full bg-light-surface dark:bg-dark-surface p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 flex flex-col">
+                            <h4 class="font-poppins font-bold text-brand-purple dark:text-brand-laser">Principais Dores</h4>
+                            <ul class="text-xs text-light-subtle dark:text-dark-subtle list-disc pl-4 mt-2 space-y-1"><li>Necessidade de contratar rápido</li><li>Recursos limitados de RH</li><li>Competição por talentos</li></ul>
+                             <h4 class="font-poppins font-bold text-brand-purple dark:text-brand-laser mt-4">Como Ajudamos</h4>
+                            <p class="text-xs text-light-subtle dark:text-dark-subtle mt-2">Nossas ferramentas de IA e automação agilizam o processo, permitindo contratações de qualidade em alta velocidade.</p>
+                        </div>
+                    </div>
+                </div>
+                 <!-- Card 3 -->
+                 <div class="target-card bg-transparent aspect-[3/4] perspective-1000">
+                    <div class="target-card-inner relative w-full h-full">
+                        <div class="target-card-front absolute w-full h-full bg-light-surface dark:bg-dark-surface p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 flex flex-col items-center justify-center text-center">
+                            <span class="material-icons-outlined text-4xl text-brand-purple dark:text-brand-laser mb-3">support_agent</span>
+                            <h3 class="font-poppins font-bold text-lg">Consultorias e Times de RH</h3>
+                        </div>
+                        <div class="target-card-back absolute w-full h-full bg-light-surface dark:bg-dark-surface p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 flex flex-col">
+                            <h4 class="font-poppins font-bold text-brand-purple dark:text-brand-laser">Principais Dores</h4>
+                            <ul class="text-xs text-light-subtle dark:text-dark-subtle list-disc pl-4 mt-2 space-y-1"><li>Gestão de múltiplos clientes/vagas</li><li>Necessidade de centralizar informações</li><li>Busca por eficiência operacional</li></ul>
+                             <h4 class="font-poppins font-bold text-brand-purple dark:text-brand-laser mt-4">Como Ajudamos</h4>
+                            <p class="text-xs text-light-subtle dark:text-dark-subtle mt-2">A Unify funciona como o "centro de comando", centralizando processos e dados para uma gestão mais inteligente e produtiva.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="posicionamento" class="content-section">
+            <h2 class="font-poppins text-3xl md:text-4xl font-bold mb-4">Posicionamento de Marca</h2>
+            <p class="text-base text-light-subtle dark:text-dark-subtle mb-6 max-w-3xl">Nosso posicionamento no mercado é definido pelo equilíbrio entre tecnologia e humanização, modernidade e confiança. Estes espectros visuais definem como nos diferenciamos da concorrência.</p>
+            <div class="space-y-8">
+                <div class="bg-light-surface dark:bg-dark-surface p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700">
+                    <h3 class="font-poppins text-xl font-bold mb-4 text-brand-purple dark:text-brand-laser">Posicionamento de Mercado</h3>
+                    <div class="space-y-4">
+                        <div class="w-full">
+                            <div class="flex justify-between text-xs font-bold text-light-subtle dark:text-dark-subtle"><span>Econômico</span><span>Preço Alto</span></div>
+                            <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2.5 mt-1"><div class="bg-brand-purple h-2.5 rounded-full" style="width: 70%"></div></div>
+                        </div>
+                        <div class="w-full">
+                             <div class="flex justify-between text-xs font-bold text-light-subtle dark:text-dark-subtle"><span>Baixa Qualidade</span><span>Alta Qualidade</span></div>
+                            <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2.5 mt-1"><div class="bg-brand-purple h-2.5 rounded-full" style="width: 90%"></div></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-light-surface dark:bg-dark-surface p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700">
+                    <h3 class="font-poppins text-xl font-bold mb-4 text-brand-purple dark:text-brand-laser">Personalidade da Marca</h3>
+                     <div class="relative overflow-x-auto">
+                        <table class="w-full text-sm text-center">
+                            <thead class="text-xs text-light-subtle dark:text-dark-subtle uppercase">
+                                <tr><th class="px-2 py-3"></th><th class="px-2 py-3">3</th><th class="px-2 py-3">2</th><th class="px-2 py-3">1</th><th class="px-2 py-3">0</th><th class="px-2 py-3">1</th><th class="px-2 py-3">2</th><th class="px-2 py-3">3</th><th class="px-2 py-3"></th></tr>
+                            </thead>
+                            <tbody class="text-xs">
+                                <tr class="border-b border-gray-200 dark:border-gray-700"><td class="text-right font-semibold p-2">Feminino</td><td colspan="7" class="p-2 relative"><div class="absolute personality-marker" style="left: 62.5%"></div></td><td class="text-left font-semibold p-2">Masculino</td></tr>
+                                <tr class="border-b border-gray-200 dark:border-gray-700"><td class="text-right font-semibold p-2">Simples</td><td colspan="7" class="p-2 relative"><div class="absolute personality-marker" style="left: 37.5%"></div></td><td class="text-left font-semibold p-2">Complexo</td></tr>
+                                <tr class="border-b border-gray-200 dark:border-gray-700"><td class="text-right font-semibold p-2">Jovial</td><td colspan="7" class="p-2 relative"><div class="absolute personality-marker" style="left: 62.5%"></div></td><td class="text-left font-semibold p-2">Estabelecido</td></tr>
+                                <tr class="border-b border-gray-200 dark:border-gray-700"><td class="text-right font-semibold p-2">Sutil</td><td colspan="7" class="p-2 relative"><div class="absolute personality-marker" style="left: 75%"></div></td><td class="text-left font-semibold p-2">Brilhante</td></tr>
+                                <tr class="border-b border-gray-200 dark:border-gray-700"><td class="text-right font-semibold p-2">Clássico</td><td colspan="7" class="p-2 relative"><div class="absolute personality-marker" style="left: 25%"></div></td><td class="text-left font-semibold p-2">Contemporâneo</td></tr>
+                                <tr class="border-b border-gray-200 dark:border-gray-700"><td class="text-right font-semibold p-2">Amigável</td><td colspan="7" class="p-2 relative"><div class="absolute personality-marker" style="left: 37.5%"></div></td><td class="text-left font-semibold p-2">Autoritário</td></tr>
+                                <tr class="border-b border-gray-200 dark:border-gray-700"><td class="text-right font-semibold p-2">Econômico</td><td colspan="7" class="p-2 relative"><div class="absolute personality-marker" style="left: 62.5%"></div></td><td class="text-left font-semibold p-2">Caro</td></tr>
+                                <tr class="border-b border-gray-200 dark:border-gray-700"><td class="text-right font-semibold p-2">Divertido</td><td colspan="7" class="p-2 relative"><div class="absolute personality-marker" style="left: 37.5%"></div></td><td class="text-left font-semibold p-2">Sério</td></tr>
+                                <tr class="border-b border-gray-200 dark:border-gray-700"><td class="text-right font-semibold p-2">Não convencional</td><td colspan="7" class="p-2 relative"><div class="absolute personality-marker" style="left: 37.5%"></div></td><td class="text-left font-semibold p-2">Convencional</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="arquitetura" class="content-section">
+            <h2 class="font-poppins text-3xl md:text-4xl font-bold mb-4">Arquitetura da Marca</h2>
+            <p class="text-base text-light-subtle dark:text-dark-subtle mb-6 max-w-3xl">Unify é um ecossistema de soluções modulares e conectadas, projetado para unificar cada etapa da jornada de talentos.</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-light-surface dark:bg-dark-surface p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700"><div class="flex items-center space-x-4 mb-3"><div class="sub-brand-icon"><span class="material-icons-outlined text-3xl">inventory_2</span></div><h4 class="font-poppins font-bold text-lg">Unify ATS</h4></div><p class="text-sm text-light-subtle dark:text-dark-subtle">O centro de comando do seu recrutamento. Gerencie candidaturas, personalize fluxos e automatize tarefas.</p></div>
+                <div class="bg-light-surface dark:bg-dark-surface p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700"><div class="flex items-center space-x-4 mb-3"><div class="sub-brand-icon"><span class="material-icons-outlined text-3xl">dashboard_customize</span></div><h4 class="font-poppins font-bold text-lg">Unify Board</h4></div><p class="text-sm text-light-subtle dark:text-dark-subtle">Atraia talentos com um portal de vagas customizável, integrado ao seu site e aos maiores job boards.</p></div>
+                <div class="bg-light-surface dark:bg-dark-surface p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700"><div class="flex items-center space-x-4 mb-3"><div class="sub-brand-icon"><span class="material-icons-outlined text-3xl">psychology</span></div><h4 class="font-poppins font-bold text-lg">Unify AI</h4></div><p class="text-sm text-light-subtle dark:text-dark-subtle">Potencialize suas decisões com 60+ ferramentas de IA para análise, entrevistas e testes preditivos.</p></div>
+                <div class="bg-light-surface dark:bg-dark-surface p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700"><div class="flex items-center space-x-4 mb-3"><div class="sub-brand-icon"><span class="material-icons-outlined text-3xl">military_tech</span></div><h4 class="font-poppins font-bold text-lg">Unify Talent</h4></div><p class="text-sm text-light-subtle dark:text-dark-subtle">Acesse nossa rede de headhunters e especialistas para preencher vagas estratégicas e complexas.</p></div>
+                <div class="bg-light-surface dark:bg-dark-surface p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700"><div class="flex items-center space-x-4 mb-3"><div class="sub-brand-icon"><span class="material-icons-outlined text-3xl">transfer_within_a_station</span></div><h4 class="font-poppins font-bold text-lg">Unify Outplacement</h4></div><p class="text-sm text-light-subtle dark:text-dark-subtle">Apoie seus colaboradores em transição de carreira com um programa de recolocação estruturado.</p></div>
+                <div class="bg-light-surface dark:bg-dark-surface p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700"><div class="flex items-center space-x-4 mb-3"><div class="sub-brand-icon"><span class="material-icons-outlined text-3xl">model_training</span></div><h4 class="font-poppins font-bold text-lg">Unify Learn</h4></div><p class="text-sm text-light-subtle dark:text-dark-subtle">Capacite seu time de RH com nossa plataforma LMSXP integrada, com dezenas de cursos e formações.</p></div>
+            </div>
+        </div>
+
+        <div id="voz" class="content-section">
+            <h2 class="font-poppins text-3xl md:text-4xl font-bold mb-4">Voz e Tom da Marca</h2>
+             <p class="text-base text-light-subtle dark:text-dark-subtle mb-6 max-w-3xl">Nossa voz é a manifestação da nossa personalidade. Ela deve ser consistente em todos os canais para construir uma marca forte e reconhecível.</p>
+            <div class="space-y-8">
+                <div class="bg-light-surface dark:bg-dark-surface p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700">
+                    <h3 class="font-poppins text-xl font-bold mb-4 text-brand-purple dark:text-brand-laser">Tom de Voz da Marca</h3>
+                    <p class="text-sm text-light-subtle dark:text-dark-subtle mb-4">Como nos expressamos em diferentes situações.</p>
+                    <div class="space-y-4">
+                        <div class="w-full text-xs font-semibold">
+                            <div class="flex items-center">
+                                <span class="w-1/3 text-left">😄 Engraçado</span><span class="w-1/3 text-center">Neutro</span><span class="w-1/3 text-right">Sério 😐</span>
+                            </div>
+                            <div class="flex mt-1"><div class="tone-bar-item flex-1 bg-gray-200 dark:bg-gray-700 rounded-l-full p-2 text-center"></div><div class="tone-bar-item flex-1 bg-gray-200 dark:bg-gray-700 p-2 text-center border-brand-purple dark:border-brand-laser">Neutro</div><div class="tone-bar-item flex-1 bg-gray-200 dark:bg-gray-700 rounded-r-full p-2 text-center"></div></div>
+                        </div>
+                        <div class="w-full text-xs font-semibold">
+                            <div class="flex items-center">
+                                <span class="w-1/3 text-left">👕 Casual</span><span class="w-1/3 text-center">Neutro</span><span class="w-1/3 text-right">Formal 👔</span>
+                            </div>
+                            <div class="flex mt-1"><div class="tone-bar-item flex-1 bg-gray-200 dark:bg-gray-700 rounded-l-full p-2 text-center"></div><div class="tone-bar-item flex-1 bg-gray-200 dark:bg-gray-700 p-2 text-center"></div><div class="tone-bar-item flex-1 bg-gray-200 dark:bg-gray-700 rounded-r-full p-2 text-center border-brand-purple dark:border-brand-laser">Formal</div></div>
+                        </div>
+                         <div class="w-full text-xs font-semibold">
+                            <div class="flex items-center">
+                                <span class="w-1/3 text-left">😠 Irreverente</span><span class="w-1/3 text-center">Neutro</span><span class="w-1/3 text-right">Respeitoso 👍</span>
+                            </div>
+                            <div class="flex mt-1"><div class="tone-bar-item flex-1 bg-gray-200 dark:bg-gray-700 rounded-l-full p-2 text-center"></div><div class="tone-bar-item flex-1 bg-gray-200 dark:bg-gray-700 p-2 text-center"></div><div class="tone-bar-item flex-1 bg-gray-200 dark:bg-gray-700 rounded-r-full p-2 text-center border-brand-purple dark:border-brand-laser">Respeitoso</div></div>
+                        </div>
+                         <div class="w-full text-xs font-semibold">
+                            <div class="flex items-center">
+                                <span class="w-1/3 text-left">✨ Entusiasmado</span><span class="w-1/3 text-center">Neutro</span><span class="w-1/3 text-right">Factual 🔎</span>
+                            </div>
+                            <div class="flex mt-1"><div class="tone-bar-item flex-1 bg-gray-200 dark:bg-gray-700 rounded-l-full p-2 text-center"></div><div class="tone-bar-item flex-1 bg-gray-200 dark:bg-gray-700 p-2 text-center"></div><div class="tone-bar-item flex-1 bg-gray-200 dark:bg-gray-700 rounded-r-full p-2 text-center border-brand-purple dark:border-brand-laser">Factual</div></div>
+                        </div>
+                    </div>
+                </div>
+                 <div class="bg-light-surface dark:bg-dark-surface p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700">
+                    <h3 class="font-poppins text-xl font-bold mb-4 text-brand-purple dark:text-brand-laser">Voz da Marca</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-px bg-gray-200 dark:bg-gray-700 rounded-lg overflow-hidden">
+                        <div class="p-4 bg-light-surface dark:bg-dark-surface"><h4 class="font-poppins font-bold text-brand-purple dark:text-brand-laser">A nossa voz é…</h4></div>
+                        <div class="p-4 bg-light-surface dark:bg-dark-surface"><h4 class="font-poppins font-bold text-brand-purple dark:text-brand-laser">O que fazemos…</h4></div>
+                        <div class="p-4 bg-light-surface dark:bg-dark-surface"><h4 class="font-poppins font-bold text-brand-purple dark:text-brand-laser">O que não fazemos…</h4></div>
+                        <div class="p-4 bg-light-surface dark:bg-dark-surface text-sm text-light-subtle dark:text-dark-subtle"><strong>Confiante e Visionária</strong><p class="text-xs mt-1">Porque temos a expertise para guiar nossos clientes para o futuro do RH.</p></div>
+                        <div class="p-4 bg-light-surface dark:bg-dark-surface text-sm text-light-subtle dark:text-dark-subtle">Usamos dados, falamos sobre tendências e provocamos o status quo de forma construtiva.</div>
+                        <div class="p-4 bg-light-surface dark:bg-dark-surface text-sm text-light-subtle dark:text-dark-subtle">Não usamos jargões vazios, não fazemos promessas irreais e não somos arrogantes.</div>
+                        <div class="p-4 bg-light-surface dark:bg-dark-surface text-sm text-light-subtle dark:text-dark-subtle"><strong>Próxima e Humana</strong><p class="text-xs mt-1">Porque a tecnologia só faz sentido quando serve para potencializar pessoas.</p></div>
+                        <div class="p-4 bg-light-surface dark:bg-dark-surface text-sm text-light-subtle dark:text-dark-subtle">Falamos a linguagem do RH, reconhecemos os desafios e usamos uma comunicação clara e empática.</div>
+                        <div class="p-4 bg-light-surface dark:bg-dark-surface text-sm text-light-subtle dark:text-dark-subtle">Não somos robóticos, distantes ou excessivamente técnicos.</div>
+                        <div class="p-4 bg-light-surface dark:bg-dark-surface text-sm text-light-subtle dark:text-dark-subtle"><strong>Pragmática e Direta</strong><p class="text-xs mt-1">Porque nosso foco é resolver problemas reais com benefícios tangíveis.</p></div>
+                        <div class="p-4 bg-light-surface dark:bg-dark-surface text-sm text-light-subtle dark:text-dark-subtle">Mostramos resultados, apresentamos soluções claras e focamos na eficiência.</div>
+                        <div class="p-4 bg-light-surface dark:bg-dark-surface text-sm text-light-subtle dark:text-dark-subtle">Não somos vagos, prolixos ou focados apenas em funcionalidades.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div id="aplicacoes" class="content-section">
+            <h2 class="font-poppins text-3xl md:text-4xl font-bold mb-4">Aplicações</h2>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="space-y-4">
+                    <h3 class="font-poppins text-xl font-bold">Cartão de Visitas</h3>
+                    <div class="bg-light-surface dark:bg-dark-surface p-6 rounded-xl w-full max-w-sm mx-auto shadow-2xl border border-gray-200 dark:border-gray-700">
+                        <div class="mb-5">
+                            <img src="https://jodinesjr.github.io/Unify/images/unify_logo.png" alt="Logo Unify no Cartão" class="h-8 block dark:hidden">
+                            <img src="https://jodinesjr.github.io/Unify/images/unify_logo_dark.png" alt="Logo Unify no Cartão" class="h-8 hidden dark:block">
+                        </div>
+                        <div class="text-right"><p class="font-poppins font-semibold text-lg">Alex Doe</p><p class="font-inter text-sm text-brand-purple">Head of Growth</p><div class="mt-3 text-xs text-light-subtle dark:text-dark-subtle"><p>alex.doe@unify.com</p><p>+55 11 99999-8888</p></div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <div id="copy-notification" class="fixed bottom-5 right-5 bg-green-500 text-white py-2 px-4 rounded-lg shadow-lg opacity-0 transition-opacity duration-300">Copiado!</div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const themeToggle = document.getElementById('theme-toggle');
+            const htmlEl = document.documentElement;
+
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            htmlEl.classList.toggle('dark', savedTheme === 'dark');
+            themeToggle.checked = savedTheme === 'dark';
+
+            themeToggle.addEventListener('change', () => {
+                if (themeToggle.checked) {
+                    htmlEl.classList.add('dark');
+                    localStorage.setItem('theme', 'dark');
+                } else {
+                    htmlEl.classList.remove('dark');
+                    localStorage.setItem('theme', 'light');
+                }
+                updateChartColors();
+            });
+
+            const navLinks = document.querySelectorAll('.nav-link');
+            const sections = document.querySelectorAll('.content-section');
+
+            function updateActiveState() {
+                let currentHash = window.location.hash || '#introducao';
+                navLinks.forEach(link => link.classList.toggle('active', link.getAttribute('href') === currentHash));
+                sections.forEach(section => section.classList.toggle('active', '#' + section.id === currentHash));
+            }
+
+            window.addEventListener('hashchange', updateActiveState);
+            navLinks.forEach(link => link.addEventListener('click', e => {
+                e.preventDefault();
+                window.location.hash = e.currentTarget.getAttribute('href');
+            }));
+            updateActiveState();
+
+            const copyNotification = document.getElementById('copy-notification');
+
+            function copyToClipboard(text) {
+                const textarea = document.createElement('textarea');
+                textarea.value = text;
+                textarea.style.position = 'fixed'; 
+                textarea.style.opacity = 0;
+                document.body.appendChild(textarea);
+                textarea.focus();
+                textarea.select();
+                try {
+                    const successful = document.execCommand('copy');
+                    if (successful) {
+                        showCopyNotification();
+                    }
+                } catch (err) {
+                    console.error('Fallback: Oops, unable to copy', err);
+                }
+                document.body.removeChild(textarea);
+            }
+            
+            document.querySelectorAll('.download-btn').forEach(button => {
+                button.addEventListener('click', function() {
+                    const url = this.dataset.url;
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = url.split('/').pop();
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                });
+            });
+
+            document.querySelectorAll('.color-swatch, code').forEach(el => {
+                el.addEventListener('click', function() {
+                    copyToClipboard(this.dataset.color || this.innerText);
+                });
+            });
+
+            const ctx = document.getElementById('colorRatioChart');
+            let colorChart;
+            const chartData = {
+                labels: ['Neutros (Branco/Grafite)', 'Roxo Elétrico', 'Magenta', 'Azul Laser'],
+                datasets: [{
+                    data: [60, 30, 5, 5],
+                    backgroundColor: ['#E0E0E0', '#6A0DAD', '#FF00FF', '#00FFFF'],
+                    borderColor: '#FFFFFF',
+                    borderWidth: 4,
+                    hoverOffset: 10
+                }]
+            };
+            const chartOptions = {
+                responsive: true, maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 20,
+                            color: '#6C757D',
+                            font: { family: "'Inter', sans-serif", size: 12 }
+                        }
+                    }
+                },
+                cutout: '70%'
+            };
+
+            function createChart() {
+                if (ctx) {
+                    colorChart = new Chart(ctx, { type: 'doughnut', data: chartData, options: chartOptions });
+                    updateChartColors();
+                }
+            }
+
+            function updateChartColors() {
+                if (!colorChart) return;
+                const isDark = htmlEl.classList.contains('dark');
+                chartOptions.plugins.legend.labels.color = isDark ? '#9E9E9E' : '#6C757D';
+                chartData.datasets[0].borderColor = isDark ? '#333333' : '#FFFFFF';
+                chartData.datasets[0].backgroundColor[0] = isDark ? '#424242' : '#F0F0F0';
+                colorChart.update();
+            }
+            
+            createChart();
+            
+            document.querySelectorAll('.toggle-button').forEach(button => {
+                button.addEventListener('click', () => {
+                    const content = button.nextElementSibling;
+                    const icon = button.querySelector('.material-icons-outlined');
+                    if (content.style.maxHeight) {
+                        content.style.maxHeight = null;
+                        icon.style.transform = 'rotate(0deg)';
+                    } else {
+                        content.style.maxHeight = content.scrollHeight + "px";
+                        icon.style.transform = 'rotate(180deg)';
+                    } 
+                });
+            });
+
+            document.querySelectorAll('.download-icon-btn').forEach(button => {
+                button.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const iconCard = this.closest('.icon-card');
+                    const iconName = iconCard.querySelector('p').textContent;
+                    const iconChar = iconCard.querySelector('.material-icons-outlined').textContent;
+                    downloadIcon(iconChar, iconName);
+                });
+            });
+
+            function downloadIcon(iconChar, iconName) {
+                const canvas = document.createElement('canvas');
+                const size = 128;
+                canvas.width = size;
+                canvas.height = size;
+                const ctx = canvas.getContext('2d');
+                
+                const isDark = document.documentElement.classList.contains('dark');
+                ctx.fillStyle = isDark ? '#E0E0E0' : '#212529'; 
+
+                ctx.font = `${size * 0.8}px 'Material Icons Outlined'`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(iconChar, size / 2, size / 2);
+
+                const a = document.createElement('a');
+                a.href = canvas.toDataURL('image/png');
+                a.download = `${iconName}.png`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+            }
+
+            function showCopyNotification() {
+                copyNotification.classList.remove('opacity-0');
+                setTimeout(() => copyNotification.classList.add('opacity-0'), 2000);
+            }
+        });
+    </script>
+</body>
+</html>
+
